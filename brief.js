@@ -48,20 +48,8 @@
   ];
   const SENSACIONES = ['Elegante', 'Artesanal', 'Divertido', 'Natural', 'Rudo', 'Tecnológico', 'Vintage', 'Urbano', 'Futurista', 'Orgánico',
     'Poderoso', 'Delicado', 'Oscuro', 'Luminoso', 'Crudo', 'Sofisticado', 'Místico', 'Salvaje', 'Mexicano', 'Nostálgico'];
-  // Paletas con nombre (punto de partida) + generador de armonías: el cliente arma su paleta en vez de buscar en una cuadrícula.
-  const PALETAS = [
-    ['Volcán', ['#1B1B1F', '#5A2A27', '#C2452D', '#F28C38', '#F6D7A7']],
-    ['Selva', ['#0F3D2E', '#1F7A4D', '#7BC67E', '#E9F5C9', '#F2B134']],
-    ['Mar', ['#06205D', '#0026A6', '#1F8FC4', '#6BE3C9', '#F2F5FA']],
-    ['Mercado', ['#E63946', '#F4A261', '#E9C46A', '#2A9D8F', '#8E44AD']],
-    ['Neón', ['#101624', '#FF2E88', '#7A5CFF', '#00E5FF', '#E6FB5C']],
-    ['Tierra', ['#4E342E', '#8D6E63', '#C8A27A', '#E8D8C3', '#6B705C']],
-    ['Pastel', ['#FFD6E0', '#FFF1C1', '#C9F2E7', '#CDE7FF', '#E3D7FF']],
-    ['Noche', ['#05090F', '#182238', '#13528E', '#C6C6C6', '#FFFFFF']],
-  ];
-  const ARMONIAS = ['Análoga', 'Complementaria', 'Tríada', 'Monocroma', 'Dividida'];
   // Cierre: invitar a seguir a RNDM. Fuente: formatos RNDM (cotización y presentación 2026).
-  const REDES = { instagram: 'https://instagram.com/Rand0mArtStudio', usuario: '@Rand0mArtStudio', whatsapp: 'https://wa.me/524521052525' };
+  const REDES = { instagram: 'https://instagram.com/Rand0mArtStudio', usuario: '@Rand0mArtStudio' };
   const PLAZOS = [['Lo antes posible', 14], ['En un mes', 30], ['En 2 o 3 meses', 75], ['Sin prisa', null]];
   const ORIGENES = ['Me recomendaron', 'Redes', 'Google o web', 'Vi un mural'];
   const ORIGEN_MICELIO = { 'Me recomendaron': 'Referido', Redes: 'Redes', 'Google o web': 'Web', 'Vi un mural': 'Otro' };
@@ -195,12 +183,10 @@
         `<button type="button" class="b-op" data-vibe="${esc(s)}" aria-pressed="${S.vibe.includes(s)}">${esc(s)}</button>`).join('')}</div><div class="b-contador" id="nvibe">${S.vibe.length} de 4</div></div>
       <div class="ra-field"><span class="ra-field__label">Tu paleta (hasta 6 colores)</span>
         <div class="b-mipaleta" id="mipaleta" aria-live="polite"></div>
-        <div class="b-paletas" id="paletas"></div>
-        <div class="b-paletas__acc"><button type="button" class="ra-btn ra-btn--chico" data-mezclar>↻ Otras combinaciones</button>
-          <label class="ra-btn ra-btn--chico ra-btn--quiet b-propio">+ Color exacto<input type="color" id="propio" value="#6BE3C9"></label></div>
         <div class="b-espectro"><input type="range" class="b-tono" id="tono" min="0" max="359" value="${S.tono ?? 170}" aria-label="Tono">
           <div class="b-tonos" id="tonos"></div></div>
-        <span class="ra-field__help">Toca una paleta para usarla completa, o toca un color para sumarlo.</span></div>
+        <div class="b-paletas__acc"><label class="ra-btn ra-btn--chico ra-btn--quiet b-propio">+ Color exacto<input type="color" id="propio" value="#6BE3C9"></label></div>
+        <span class="ra-field__help">Mueve la barra para escoger el tono y toca un color para sumarlo. Toca uno de tu paleta para quitarlo.</span></div>
       ${campo({ clave: 'referencias', campo: 'texto' }, S.b.referencias, { etiqueta: 'Links o cuentas que te inspiren (opcional)', ph: 'Pinterest, Instagram…' })}
       </div>` + nav(),
 
@@ -219,7 +205,6 @@
         <h1 data-baraja>Brief recibido</h1>
         <p>Gracias. Te contestamos en menos de 24 horas con los siguientes pasos. Mientras, date una vuelta por lo que hacemos.</p>
         <a class="ra-btn ra-btn--primary b-red" href="${REDES.instagram}" target="_blank" rel="noopener">Síguenos en Instagram <span class="ra-mono">${REDES.usuario}</span></a>
-        <a class="ra-btn b-red" href="${REDES.whatsapp}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>
         <div class="b-tambien"><span class="r-eyebrow">También hacemos</span>
           <div class="b-tambien__lista">${catalogo.tipos.filter((t) => t.clave !== ultimoTipo && t.clave !== 'diseno_editorial').map((t) =>
             `<a class="b-tambien__svc r-eleva" href="?s=${esc(t.clave)}" data-otro-brief="${esc(t.clave)}" style="--c:${esc(t.color)}"><i class="r-cat r-cat--chico" style="--c:${esc(t.color)}"><img src="${icono(t.clave)}" alt=""></i><span>${esc(t.nombre)}</span></a>`).join('')}</div>
@@ -274,26 +259,11 @@
     return ('#' + f(0) + f(8) + f(4)).toUpperCase();
   };
   // Armonía de 5 colores alrededor de un tono base (como un círculo cromático de pintor).
-  function armonia(tipo, h) {
-    const r = (a, b) => a + Math.random() * (b - a), S1 = r(55, 85);
-    const giros = { 'Análoga': [-30, -15, 0, 15, 30], Complementaria: [0, 0, 180, 180, 0], 'Tríada': [0, 120, 240, 0, 120], Monocroma: [0, 0, 0, 0, 0], Dividida: [0, 150, 210, 0, 180] }[tipo];
-    const luces = tipo === 'Monocroma' ? [18, 34, 50, 68, 86] : [22, 45, 55, 70, 88].sort(() => Math.random() - .5);
-    return giros.map((g, i) => hex((h + g + 360) % 360, i === 4 ? S1 * .5 : S1, luces[i]));
-  }
-  let sugeridas = null;
-  function mezclar() {
-    const base = S.tono ?? Math.floor(Math.random() * 360);
-    sugeridas = [...ARMONIAS].sort(() => Math.random() - .5).slice(0, 4).map((t) => [t, armonia(t, (base + Math.random() * 40 - 20 + 360) % 360)]);
-  }
-  function pintarColores(anima) {
+  function pintarColores() {
     const mi = $('#mipaleta');
     mi.innerHTML = Array.from({ length: 6 }, (_, i) => S.colores[i]
       ? `<button type="button" class="b-gota" style="--c:${S.colores[i]}" data-quitar="${S.colores[i]}" aria-label="Quitar ${S.colores[i]}"><span>${S.colores[i]}</span></button>`
       : `<span class="b-gota b-gota--vacia" aria-hidden="true"></span>`).join('');
-    const lista = sugeridas || PALETAS;
-    $('#paletas').innerHTML = lista.map(([n, cs], k) => `<div class="b-pal${anima ? ' b-pal--entra' : ''}" style="--i:${k}">
-      <button type="button" class="b-pal__nombre" data-paleta="${k}">${esc(n)}<small>usar</small></button>
-      <div class="b-pal__tiras">${cs.map((c) => `<button type="button" class="b-pal__c" style="--c:${c}" data-color="${c}" aria-pressed="${S.colores.includes(c)}" aria-label="Sumar ${c}"></button>`).join('')}</div></div>`).join('');
     pintarTonos();
   }
   function pintarTonos() {
@@ -465,9 +435,6 @@
       x.setAttribute('aria-pressed', S.vibe.includes(d.vibe)); $('#nvibe').textContent = `${S.vibe.length} de 4`; guardar(); return;
     }
     if (d.color || d.quitar) { sumarColor(d.color || d.quitar); return; }
-    if (d.paleta !== undefined) { const cs = (sugeridas || PALETAS)[+d.paleta][1]; S.colores = cs.slice(0, 6); guardar(); pintarColores(false);
-      pantalla.querySelectorAll('.b-gota:not(.b-gota--vacia)').forEach((g) => g.classList.add('b-gota--nueva')); return; }
-    if ('mezclar' in d) { mezclar(); pintarColores(true); return; }
     if (d.foto) { URL.revokeObjectURL(fotos[+d.foto].url); fotos.splice(+d.foto, 1); pintarFotos(); return; }
     if (d.k && d.v !== undefined) {
       const obj = d.grupo === 'c' ? S.c : S.b;
