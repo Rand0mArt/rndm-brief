@@ -36,7 +36,45 @@
     productos: { o: ['Playeras', 'Sudaderas', 'Gorras', 'Tote bags', 'Stickers', 'Pósters'], multi: true, otro: true },
     material: { o: ['MDF', 'Acrílico', 'Madera', 'Cartón', 'Piel'], otro: true },
     objeto: { o: ['Tenis', 'Chamarra', 'Patineta', 'Casco', 'Mueble', 'Guitarra'], otro: true },
+    'corte_laser.acabado': { o: ['Natural', 'Pintado', 'Barnizado', 'Grabado', 'No sé'], otro: true },
+    usuarios: { o: ['Mis clientes', 'Mi equipo', 'Los dos'], otro: true },
+    integraciones: { o: ['Pagos en línea', 'WhatsApp', 'Reservas o citas', 'Inventario', 'Facturación', 'Ninguna', 'No sé'], multi: true, otro: true },
+    tipografia: { o: ['Elegante (con remates)', 'Moderna (sin remates)', 'Manuscrita', 'Lo que recomiende el artista'], otro: true },
+    duracion: { o: ['Unas horas', 'Un día', 'Fin de semana', 'Varios días'], otro: true },
+    av: { o: ['Ya hay en la sede', 'Hay que llevarlo', 'No sé'] },
+    material_base: { o: ['Piel', 'Tela', 'Mezclilla', 'Madera', 'Metal', 'Plástico'], otro: true },
+    'intervencion_personalizada.entrega': { o: ['Lo llevo al estudio', 'Que lo recojan', 'Se hace en sitio'], otro: true },
+    'impresion_serigrafia.entrega': { o: ['Recojo en Uruapan', 'Envío nacional'], otro: true },
+    espacio: { o: ['Sala', 'Recámara', 'Comedor', 'Oficina', 'Negocio', 'Es regalo'], otro: true },
+    envio: { o: ['Recojo en Uruapan', 'Envío nacional', 'Entrega e instalación'], otro: true },
+    'obra_original.medidas': { o: ['Chica (hasta 40 cm)', 'Mediana (40 a 80 cm)', 'Grande (80 a 120 cm)', 'Monumental (más de 120 cm)'], otro: true },
+    'obra_personalizada.medidas': { o: ['Chica (hasta 40 cm)', 'Mediana (40 a 80 cm)', 'Grande (80 a 120 cm)', 'Monumental (más de 120 cm)'], otro: true },
+    horario_obra: { o: ['Mañana', 'Tarde', 'Noche', 'Fines de semana', 'Cualquiera'], multi: true, otro: true },
   };
+  // Ejemplos dentro de los campos que siguen siendo texto libre
+  const EJEMPLOS = {
+    medidas_pieza: 'Ej. 10 × 15 cm', alcance: 'Ej. que mis clientes reserven y paguen en línea', tema: 'Ej. aniversario de la empresa, taller de muralismo…',
+    sede: 'Ej. Casa de la Cultura de Uruapan', materiales: 'Ej. pintura fosforescente, pantallas, lonas…', tallas: 'Ej. 10 M y 10 G, negras y blancas',
+    ubic_muro: 'Ej. fachada que da a la calle principal', restricciones: 'Ej. solo de noche, sin cerrar la calle…', dedicatoria: 'Ej. «Para mamá, con amor»',
+    textos: 'Escríbelos tal cual deben ir', dim_cm: 'Ej. 300 × 80', competidores: 'Nombres o links', negocio: 'Ej. cafetería de especialidad', cantidad: 'Ej. 50',
+  };
+  // Cada servicio cuenta su propia historia: título, ejemplos, arranques y qué partes del vibe aplican.
+  const PERFIL = {
+    muralismo: { idea: '¿Cómo imaginas tu mural?', ph: 'Dónde está el muro, qué quieres que cuente, qué te imaginas…', arr: ['Es para mi negocio', 'Es para mi casa', 'Es para un espacio público', 'Es para una marca'], fotos: ['Fotos del muro y referencias', 'Toma o sube fotos del muro completo'] },
+    rotulismo: { idea: '¿Qué quieres rotular?', ph: 'Fachada, vitrina, vehículo… qué debe decir y cómo te lo imaginas.', arr: ['Es mi fachada', 'Es una vitrina', 'Es un vehículo', 'Es un letrero'], fotos: ['Fotos del lugar y referencias', 'Toma o sube fotos de la fachada o la superficie'] },
+    tatuaje: { personal: true, idea: '¿Qué tattoo traes en mente?', ph: 'La idea, qué significa para ti, si lleva texto o fecha…', arr: ['Es mi primer tattoo', 'Es un cover', 'Tiene un significado especial', 'Quiero algo del artista'], fotos: ['Fotos de la zona y referencias', 'Sube fotos de la zona o de tattoos que te gusten'] },
+    obra_original: { idea: '¿Qué obra buscas?', ph: 'Para qué espacio, qué te gustaría sentir al verla, si viste alguna de nuestros artistas…', arr: ['Es para mi casa', 'Es para mi negocio', 'Es un regalo', 'Vi una obra que me gustó'], fotos: ['Fotos del espacio y referencias', 'Sube fotos de dónde va a ir'] },
+    obra_personalizada: { personal: true, idea: '¿Qué quieres que pintemos?', ph: 'La persona, mascota o lugar, y el momento que quieres guardar…', arr: ['Es un regalo', 'Es un retrato', 'Es de mi mascota', 'Es de un lugar especial'], fotos: ['Fotos del tema y referencias', 'Sube fotos de la persona, mascota o lugar'] },
+    diseno_digital: { idea: '¿Qué necesita tu marca?', ph: 'Qué hace tu negocio, qué quieres lograr y dónde se va a ver…', arr: ['Es una marca nueva', 'Quiero renovar mi imagen', 'Es para redes sociales', 'Es para un lanzamiento'], fotos: ['Referencias visuales', 'Sube marcas o diseños que te gusten'] },
+    desarrollo_tecnologico: { idea: '¿Qué quieres construir?', ph: 'Qué problema resuelve, quién lo usa y qué debe poder hacer…', arr: ['Es una página web', 'Es una app', 'Es una herramienta interna', 'Es una experiencia interactiva'], fotos: ['Referencias', 'Sube capturas de apps o sitios que te gusten'], fuera: ['ejes'] },
+    corte_laser: { idea: '¿Qué quieres cortar o grabar?', ph: 'Qué pieza es, para qué se usa, si es para vender o regalar…', arr: ['Es para mi negocio', 'Es un regalo', 'Es señalética', 'Es para producir en serie'], fotos: ['Bocetos o referencias', 'Sube tu boceto o fotos de piezas parecidas'], fuera: ['ejes', 'sensaciones'] },
+    impresion_serigrafia: { idea: '¿Qué quieres imprimir?', ph: 'Qué producto, para quién y si ya tienes el diseño…', arr: ['Es merch de mi marca', 'Es para un evento', 'Es uniforme', 'Es para vender'], fotos: ['Tu arte o referencias', 'Sube tu diseño o fotos de lo que te gusta'], fuera: ['ejes'] },
+    intervencion_personalizada: { idea: '¿Qué quieres intervenir?', ph: 'La pieza, qué quieres que tenga y para qué la vas a usar…', arr: ['Es mío', 'Es un regalo', 'Es para mi marca', 'Es para vender'], fotos: ['Fotos de la pieza y referencias', 'Toma o sube fotos de la pieza'] },
+    eventos: { idea: '¿Qué evento tienes en mente?', ph: 'Qué se celebra, quién asiste y qué quieres que pase…', arr: ['Es un festival', 'Es un taller', 'Es un evento de marca', 'Es una exposición'], fotos: ['Fotos de la sede y referencias', 'Sube fotos del lugar o de eventos que te gusten'], fuera: ['ejes', 'colores'] },
+  };
+  const perfil = () => PERFIL[S.tipo] || {};
+  const extras = () => EXTRAS.filter(([k]) => !(perfil().personal && k === 'publico'));
+  const vibeTiene = (parte) => !(perfil().fuera || []).includes(parte);
   const opcionesDe = (f) => OPCIONES[`${f.tipo}.${f.clave}`] || OPCIONES[f.clave];
 
   const EJES = [
@@ -60,8 +98,6 @@
     ['evitar', 'Lo que NO quieres', 'Ej. nada de rojo, sin calaveras, nada muy infantil…', 'texto'],
     ['publico', 'A quién le habla', 'Ej. familias que pasean por el centro, clientes de 25 a 40…', 'texto'],
   ];
-  // Servicios donde las fotos del lugar son clave para cotizar
-  const FOTOS_DEL_LUGAR = new Set(['muralismo', 'rotulismo', 'intervencion_personalizada']);
 
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -101,6 +137,7 @@
     return `<header class="b-q"><canvas class="b-textura" aria-hidden="true"></canvas>
       <div class="ra-route b-ruta" style="--n:5" aria-label="Paso ${S.paso} de 5">${RUTA.map((r, k) =>
         `<div class="ra-route__step ra-route__step--${k + 1} ${k < i ? 'is-done' : k === i ? 'is-now' : ''}" style="--v:50%"><i></i><span>${r}</span></div>`).join('')}</div>
+      ${S.paso > 1 && tipoDe(S.tipo) ? `<button type="button" class="b-elegido-svc" data-cambiar style="--c:${esc(tipoDe(S.tipo).color)}"><i class="r-cat r-cat--chico" style="--c:${esc(tipoDe(S.tipo).color)}"><img src="${icono(S.tipo)}" alt=""></i>${esc(tipoDe(S.tipo).nombre)}<small>cambiar</small></button>` : ''}
       <h2>${titulo}</h2>${texto ? `<p>${texto}</p>` : ''}</header>`;
   }
   const nav = (sig = 'Siguiente', estrella = false) => `<div class="b-nav"><button type="button" class="ra-btn ra-btn--quiet" data-atras>Atrás</button>
@@ -129,7 +166,8 @@
     }
     const v = esc(valor ?? '');
     const data = `data-k="${esc(f.clave)}" data-grupo="${grupo}"`;
-    const ph = opts.ph ? ` placeholder="${esc(opts.ph)}"` : '';
+    const ejemplo = opts.ph || EJEMPLOS[f.clave];
+    const ph = ejemplo ? ` placeholder="${esc(ejemplo)}"` : '';
     const ac = opts.ac ? ` autocomplete="${opts.ac}"` : '';
     const control = f.campo === 'parrafo'
       ? `<textarea class="ra-input" id="${id}" ${data}${ph} maxlength="3000" rows="${opts.filas || 4}">${v}</textarea>`
@@ -151,14 +189,14 @@
       `<div class="b-servicios r-entra" role="group" aria-label="Servicio">${catalogo.tipos.map((t) => `<button type="button" class="b-svc r-eleva" data-tipo="${esc(t.clave)}" style="--c:${esc(t.color)}" aria-pressed="${S.tipo === t.clave}">
         <i class="r-cat r-cat--chico" style="--c:${esc(t.color)}"><img src="${icono(t.clave)}" alt=""></i><span>${esc(t.nombre)}</span></button>`).join('')}</div>` + nav(),
 
-    idea: () => encabezado('Cuéntanos la idea', 'Con tus palabras. El artista lo va a leer tal cual.') + `<div class="b-campos r-entra">
+    idea: () => encabezado(esc(perfil().idea || 'Cuéntanos la idea'), 'Con tus palabras. El artista lo va a leer tal cual.') + `<div class="b-campos r-entra">
       <div class="ra-field" data-req><label class="ra-field__label" for="f-objetivo">¿Qué tienes en mente? <b>*</b></label>
-        <div class="b-ops b-ops--chico">${ARRANQUES.map((a) => `<button type="button" class="b-op" data-arranque="${esc(a)}">${esc(a)}</button>`).join('')}</div>
-        <textarea class="ra-input" id="f-objetivo" data-k="objetivo" data-grupo="b" rows="5" maxlength="3000" placeholder="Qué quieres lograr, dónde va, qué te imaginas…">${esc(S.b.objetivo || '')}</textarea></div>
-      ${campo({ clave: 'titulo', campo: 'texto' }, S.b.titulo, { etiqueta: 'Nombre del proyecto o marca (opcional)', ph: 'Ej. Café Volcánico' })}
+        <div class="b-ops b-ops--chico">${(perfil().arr || ARRANQUES).map((a) => `<button type="button" class="b-op" data-arranque="${esc(a)}">${esc(a)}</button>`).join('')}</div>
+        <textarea class="ra-input" id="f-objetivo" data-k="objetivo" data-grupo="b" rows="5" maxlength="3000" placeholder="${esc(perfil().ph || 'Qué quieres lograr, dónde va, qué te imaginas…')}">${esc(S.b.objetivo || '')}</textarea></div>
+      ${perfil().personal ? '' : campo({ clave: 'titulo', campo: 'texto' }, S.b.titulo, { etiqueta: 'Nombre del proyecto o marca (opcional)', ph: 'Ej. Café Volcánico' })}
       <div class="ra-field"><span class="ra-field__label">Suma detalles para el artista (opcional)</span>
-        <div class="b-ops">${EXTRAS.map(([k, l]) => `<button type="button" class="b-op" data-extra="${k}" aria-pressed="${S.abiertos.includes(k)}">+ ${esc(l)}</button>`).join('')}</div></div>
-      ${EXTRAS.filter(([k]) => S.abiertos.includes(k)).map(([k, l, ph, t]) => campo({ clave: k, campo: t }, S.b[k], { etiqueta: l, ph, filas: 3 })).join('')}
+        <div class="b-ops">${extras().map(([k, l]) => `<button type="button" class="b-op" data-extra="${k}" aria-pressed="${S.abiertos.includes(k)}">+ ${esc(l)}</button>`).join('')}</div></div>
+      ${extras().filter(([k]) => S.abiertos.includes(k)).map(([k, l, ph, t]) => campo({ clave: k, campo: t }, S.b[k], { etiqueta: l, ph, filas: 3 })).join('')}
     </div>` + nav(),
 
     detalles: () => {
@@ -174,19 +212,19 @@
 
     vibe: () => encabezado('El vibe', 'Esto es oro para el artista. Mueve, toca y sube fotos.') +
       `<div class="b-campos r-entra">
-      <div class="ra-field"><span class="ra-field__label">${FOTOS_DEL_LUGAR.has(S.tipo) ? 'Fotos del lugar y referencias' : 'Fotos de referencia'} (hasta 5)</span>
+      <div class="ra-field"><span class="ra-field__label">${esc((perfil().fotos || [])[0] || 'Fotos de referencia')} (hasta 5)</span>
         <label class="b-subir" id="zona"><input type="file" accept="image/jpeg,image/png,image/webp" multiple id="archivos">
-        <strong>${FOTOS_DEL_LUGAR.has(S.tipo) ? 'Toma o sube fotos del muro o la pieza' : 'Sube imágenes que te inspiren'}</strong>JPG, PNG o WEBP</label><div class="b-fotos" id="fotos"></div></div>
-      ${EJES.map(([a, ad, b, bd], i) => `<div class="b-eje"><div class="b-eje__polos"><div>${a}<small>${ad}</small></div><div>${b}<small>${bd}</small></div></div>
+        <strong>${esc((perfil().fotos || [])[1] || 'Sube imágenes que te inspiren')}</strong>JPG, PNG o WEBP</label><div class="b-fotos" id="fotos"></div></div>
+      ${!vibeTiene('ejes') ? '' : EJES.map(([a, ad, b, bd], i) => `<div class="b-eje"><div class="b-eje__polos"><div>${a}<small>${ad}</small></div><div>${b}<small>${bd}</small></div></div>
         <input class="b-rango" type="range" min="0" max="100" step="5" value="${S.ejes[i]}" data-eje="${i}" aria-label="${a} a ${b}" style="--p:${S.ejes[i]}%"><div class="b-eje__valor" id="eje${i}">${textoEje(i)}</div></div>`).join('')}
-      <div class="ra-field"><span class="ra-field__label">Si fuera una sensación… (hasta 4)</span><div class="b-ops">${SENSACIONES.map((s) =>
-        `<button type="button" class="b-op" data-vibe="${esc(s)}" aria-pressed="${S.vibe.includes(s)}">${esc(s)}</button>`).join('')}</div><div class="b-contador" id="nvibe">${S.vibe.length} de 4</div></div>
-      <div class="ra-field"><span class="ra-field__label">Tu paleta (hasta 6 colores)</span>
+      ${!vibeTiene('sensaciones') ? '' : `<div class="ra-field"><span class="ra-field__label">Si fuera una sensación… (hasta 4)</span><div class="b-ops">${SENSACIONES.map((s) =>
+        `<button type="button" class="b-op" data-vibe="${esc(s)}" aria-pressed="${S.vibe.includes(s)}">${esc(s)}</button>`).join('')}</div><div class="b-contador" id="nvibe">${S.vibe.length} de 4</div></div>`}
+      ${!vibeTiene('colores') ? '' : `<div class="ra-field"><span class="ra-field__label">Tu paleta (hasta 6 colores)</span>
         <div class="b-mipaleta" id="mipaleta" aria-live="polite"></div>
         <div class="b-espectro"><input type="range" class="b-tono" id="tono" min="0" max="359" value="${S.tono ?? 170}" aria-label="Tono">
           <div class="b-tonos" id="tonos"></div></div>
         <div class="b-paletas__acc"><label class="ra-btn ra-btn--chico ra-btn--quiet b-propio">+ Color exacto<input type="color" id="propio" value="#6BE3C9"></label></div>
-        <span class="ra-field__help">Mueve la barra para escoger el tono y toca un color para sumarlo. Toca uno de tu paleta para quitarlo.</span></div>
+        <span class="ra-field__help">Mueve la barra para escoger el tono y toca un color para sumarlo. Toca uno de tu paleta para quitarlo.</span></div>`}
       ${campo({ clave: 'referencias', campo: 'texto' }, S.b.referencias, { etiqueta: 'Links o cuentas que te inspiren (opcional)', ph: 'Pinterest, Instagram…' })}
       </div>` + nav(),
 
@@ -205,9 +243,11 @@
         <h1 data-baraja>Brief recibido</h1>
         <p>Gracias. Te contestamos en menos de 24 horas con los siguientes pasos. Mientras, date una vuelta por lo que hacemos.</p>
         <a class="ra-btn ra-btn--primary b-red" href="${REDES.instagram}" target="_blank" rel="noopener">Síguenos en Instagram <span class="ra-mono">${REDES.usuario}</span></a>
-        <div class="b-tambien"><span class="r-eyebrow">También hacemos</span>
+        <div class="b-tambien"><h2 class="b-tambien__titulo">¿Te interesa alguno otro de nuestros servicios?</h2>
+          <span class="ra-field__help">Toca uno y armamos otro brief en 3 minutos.</span>
           <div class="b-tambien__lista">${catalogo.tipos.filter((t) => t.clave !== ultimoTipo && t.clave !== 'diseno_editorial').map((t) =>
             `<a class="b-tambien__svc r-eleva" href="?s=${esc(t.clave)}" data-otro-brief="${esc(t.clave)}" style="--c:${esc(t.color)}"><i class="r-cat r-cat--chico" style="--c:${esc(t.color)}"><img src="${icono(t.clave)}" alt=""></i><span>${esc(t.nombre)}</span></a>`).join('')}</div>
+          <button type="button" class="ra-btn b-red" data-otra-vez>Hacer otro brief</button>
           <span class="ra-field__help">Obra original y merch de nuestros artistas: en Instagram.</span></div>
         <small>RANDOM Estudio Creativo · Uruapan, Michoacán</small></div></section>`,
   };
@@ -223,6 +263,8 @@
     const nombre = PASOS[S.paso];
     if (fondo) { fondo.detener(); fondo = null; }
     document.body.classList.toggle('en-portada', nombre === 'portada' || nombre === 'listo');
+    const svc = tipoDe(S.tipo);
+    if (svc && S.paso > 1 && nombre !== 'listo') pantalla.style.setProperty('--svc', svc.color); else pantalla.style.removeProperty('--svc');
     pantalla.innerHTML = VISTAS[nombre]();
     if (quieto) pantalla.querySelectorAll('.r-entra').forEach((x) => x.classList.remove('r-entra'));
     const n = RUTA.length;
@@ -235,8 +277,8 @@
     if (tx && DS.fondos) { try { DS.fondos.patron(tx, { combinacion: ['marea', 'glaciar', 'cobalto', 'circuito', 'colonia'][S.paso % 5], composicion: 'campo', semilla: 40 + S.paso * 13, vivo: false, densidad: 22 }); } catch { /* sin canvas */ } }
     const h = pantalla.querySelector('[data-baraja]'); if (h && DS.baraja) DS.baraja(h);
     if (nombre === 'vibe') {
-      pintarColores(false); pintarFotos(); prepararSubida();
-      $('#propio').addEventListener('change', (e) => { const c = e.target.value.toUpperCase(); if (!S.colores.includes(c)) sumarColor(c); });
+      pintarFotos(); prepararSubida();
+      if (vibeTiene('colores')) { pintarColores(false); $('#propio').addEventListener('change', (e) => { const c = e.target.value.toUpperCase(); if (!S.colores.includes(c)) sumarColor(c); }); }
     }
     if (quieto) return;
     window.scrollTo(0, 0);
@@ -356,9 +398,9 @@
     const dias = (PLAZOS.find(([t]) => t === S.plazo) || [])[1];
     if (dias) b.fecha_deseada = new Date(Date.now() + dias * 864e5).toISOString().slice(0, 10);
     if (S.plazo === 'Sin prisa') b.objetivo = `${b.objetivo || ''}\n\nPlazo: sin prisa.`.trim();
-    if (S.ejes.some((v) => v !== 50)) b.ejes = EJES.map(([a, , z], i) => `${a}–${z} ${S.ejes[i]}`).join(' · ');
-    if (S.vibe.length) b.vibe = S.vibe.join(', ');
-    if (S.colores.length) b.colores = S.colores.join(', ');
+    if (vibeTiene('ejes') && S.ejes.some((v) => v !== 50)) b.ejes = EJES.map(([a, , z], i) => `${a}–${z} ${S.ejes[i]}`).join(' · ');
+    if (vibeTiene('sensaciones') && S.vibe.length) b.vibe = S.vibe.join(', ');
+    if (vibeTiene('colores') && S.colores.length) b.colores = S.colores.join(', ');
     b.factura = S.factura ? 'Sí' : 'No';
     if (fotosRuta) { b.fotos_ref = fotosRuta; if (S.tipo === 'muralismo') b.foto_muro = 'Sí'; }
     const m = medio();
@@ -409,6 +451,8 @@
   pantalla.addEventListener('click', (e) => {
     const otro = e.target.closest('[data-otro-brief]');
     if (otro) { e.preventDefault(); S = { ...nuevo(), tipo: otro.dataset.otroBrief, paso: 2 }; guardar(); pintar(); return; }
+    if (e.target.closest('[data-otra-vez]')) { S = { ...nuevo(), paso: 1 }; guardar(); pintar(); return; }
+    if (e.target.closest('[data-cambiar]')) { S.paso = 1; guardar(); pintar(); return; }
     const x = e.target.closest('button'); if (!x) return;
     const d = x.dataset;
     if ('atras' in d) { S.paso = Math.max(0, S.paso - 1); guardar(); pintar(); return; }
