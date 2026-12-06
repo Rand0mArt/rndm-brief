@@ -1,15 +1,44 @@
-/* Brief RNDM · formulario público. Lee el catálogo de Micelio (brief_catalogo) y manda el brief con brief_recibir.
-   Las preguntas por servicio NO viven aquí: salen de campos_brief, igual que la ficha de la app Proyectos. */
+/* Brief RNDM v2 · formulario público, sin fricción, pensado para lo que necesita el ARTISTA.
+   Lee el catálogo de Micelio (brief_catalogo) y manda el brief con brief_recibir.
+   Las preguntas por servicio viven en campos_brief (las mismas de la ficha de Proyectos); aquí solo se dicen en lenguaje
+   del cliente y, donde se puede, se vuelven opciones de un toque. Movimiento y texturas = RNDM Design System (bundle.js). */
 (() => {
   'use strict';
   const SUPABASE = 'https://czdialdmmsfiguuxmojr.supabase.co';
-  // Llave pública (anon): solo deja llamar brief_catalogo, brief_recibir y subir fotos a briefs/entrantes. Está hecha para ir en la página.
+  // Llave pública (anon): solo deja leer el catálogo, mandar un brief y subir fotos a briefs/entrantes. Está hecha para ir en la página.
   const LLAVE = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN6ZGlhbGRtbXNmaWd1dXhtb2pyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA1OTA0MzcsImV4cCI6MjA4NjE2NjQzN30.-_pYzLDDG5ZdLOoJ-MgfgR0hOC_McYDNUGVvy7nAI_E';
-  const GUARDADO = 'rndm-brief-v2';
+  const GUARDADO = 'rndm-brief-v3';
+  const DS = window.RNDM || {};
 
-  // Datos comunes que esta app pregunta con su propio diseño (el resto del catálogo común se pregunta en «Detalles»).
-  const COMUNES_PROPIOS = new Set(['cliente', 'contacto', 'titulo', 'objetivo', 'ubicacion', 'fecha_deseada', 'factura', 'presupuesto', 'audiencia',
-    'vibe', 'colores', 'referencias', 'activos', 'origen', 'redes', 'publico', 'ejes', 'presupuesto_rango', 'otros_servicios', 'fotos_ref']);
+  /* ---------- lo que el cliente ve distinto al catálogo del equipo ---------- */
+  // No se le pregunta al cliente: lo decide el equipo (rondas: 2 incluidas por T&C) o se llena solo (foto_muro con las fotos).
+  const OCULTAS = new Set(['rondas', 'foto_muro', 'audiencia', 'presupuesto']);
+  const PARA_CLIENTE = {
+    ancho: 'Ancho aproximado (m)', alto: 'Alto aproximado (m)', superficie: '¿Sobre qué superficie?', acceso: '¿Cómo se llega al muro?',
+    refs_obra: '¿Tienes fotos o referencias del tema?', sesiones: '¿Cuántas sesiones crees que sean?', negocio: '¿A qué se dedica tu negocio?',
+    logo: '¿Ya tienes logo?', textos: '¿Ya tienes los textos?', dominio: '¿Ya tienes dominio?', mantenimiento: '¿Quieres mantenimiento mensual?',
+    archivo: '¿Ya tienes el archivo listo?', multi: '¿Son varias piezas?', primero: '¿Es tu primer tattoo?', tamano: 'Tamaño', zona: '¿En qué parte del cuerpo?',
+    estilo: 'Estilo de tattoo', tecnica: 'Técnica', soporte: '¿Sobre qué?', piezas: '¿Qué piezas necesitas?', plataforma: '¿Dónde va a vivir?',
+    int_ext: '¿Interior o exterior?', medidas: 'Medidas aproximadas', dim_cm: 'Medidas aproximadas (cm)',
+  };
+  // Texto libre del catálogo que se contesta mejor con un toque. multi = varias; otro = deja escribir.
+  const OPCIONES = {
+    superficie: { o: ['Concreto o aplanado', 'Ladrillo', 'Tablaroca', 'Madera', 'Metal', 'Vidrio', 'No sé'], otro: true },
+    acceso: { o: ['Desde el piso', 'Con escalera', 'Necesita andamio', 'Altura o grúa', 'No sé'] },
+    tamano: { o: ['Mini (< 5 cm)', 'Mediano (5 a 15 cm)', 'Grande (15 a 30 cm)', 'XL (30 cm o más)'] },
+    zona: { o: ['Antebrazo', 'Brazo', 'Mano', 'Pierna', 'Espalda', 'Pecho', 'Costillas', 'Cuello'], otro: true },
+    'tatuaje.estilo': { o: ['Fine line', 'Blackwork', 'Realismo', 'Tradicional', 'Neo-trad', 'Japonés', 'Lettering', 'Lo que recomiende el artista'], multi: true, otro: true },
+    tecnica: { o: ['Acrílico', 'Óleo', 'Aerosol', 'Mixta', 'Digital', 'Lo que recomiende el artista'], otro: true },
+    soporte: { o: ['Tela', 'Madera', 'Papel', 'Muro'], otro: true },
+    piezas: { o: ['Logo', 'Identidad completa', 'Redes sociales', 'Menú', 'Empaque', 'Flyer o cartel', 'Papelería', 'Señalética'], multi: true, otro: true },
+    uso: { o: ['Redes sociales', 'Impreso', 'Web', 'En el local'], multi: true, otro: true },
+    plataforma: { o: ['Web', 'App de celular', 'Las dos', 'No sé'] },
+    productos: { o: ['Playeras', 'Sudaderas', 'Gorras', 'Tote bags', 'Stickers', 'Pósters'], multi: true, otro: true },
+    material: { o: ['MDF', 'Acrílico', 'Madera', 'Cartón', 'Piel'], otro: true },
+    objeto: { o: ['Tenis', 'Chamarra', 'Patineta', 'Casco', 'Mueble', 'Guitarra'], otro: true },
+  };
+  const opcionesDe = (f) => OPCIONES[`${f.tipo}.${f.clave}`] || OPCIONES[f.clave];
+
   const EJES = [
     ['Minimalista', 'Menos es más', 'Maximalista', 'Detalle y textura'],
     ['Serio', 'Sobrio, formal', 'Divertido', 'Juguetón, expresivo'],
@@ -18,33 +47,39 @@
     ['Accesible', 'Cercano', 'Premium', 'Exclusivo'],
   ];
   const SENSACIONES = ['Elegante', 'Artesanal', 'Divertido', 'Natural', 'Rudo', 'Tecnológico', 'Vintage', 'Urbano', 'Futurista', 'Orgánico',
-    'Poderoso', 'Delicado', 'Oscuro', 'Luminoso', 'Crudo', 'Sofisticado', 'Místico', 'Salvaje', 'Geométrico', 'Mexicano'];
+    'Poderoso', 'Delicado', 'Oscuro', 'Luminoso', 'Crudo', 'Sofisticado', 'Místico', 'Salvaje', 'Mexicano', 'Nostálgico'];
   const COLORES = ['#FF3B30', '#E91E63', '#FF80AB', '#C62828', '#FF6D00', '#FFAB40', '#FFD740', '#F9E79F', '#00C853', '#2E7D32', '#A5D6A7', '#004D40',
     '#6BE3C9', '#00BCD4', '#1F8FC4', '#0026A6', '#283593', '#6200EA', '#9C27B0', '#E6FB5C', '#FFFFFF', '#C6C6C6', '#616161', '#000000',
     '#795548', '#BCAAA4', '#D7B98E', '#8D6E63'];
-  const RANGOS = ['Menos de $5,000', '$5,000 a $15,000', '$15,000 a $40,000', '$40,000 a $100,000', 'Más de $100,000', 'Aún no sé'];
   const PLAZOS = [['Lo antes posible', 14], ['En un mes', 30], ['En 2 o 3 meses', 75], ['Sin prisa', null]];
-  const ORIGENES = ['Referido', 'Redes', 'Web', 'Otro'];
-  // El catálogo está escrito para el equipo; estas etiquetas se le dicen distinto al cliente (la clave en Micelio no cambia).
-  const PARA_CLIENTE = { foto_muro: '¿Puedes mandarnos fotos del muro?', acceso: '¿Cómo es el acceso? (altura, andamio, escalera)',
-    refs_obra: '¿Tienes fotos o referencias del tema?', rondas: '¿Cuántas rondas de cambios esperas?', sesiones: '¿Cuántas sesiones crees que sean?',
-    negocio: '¿A qué se dedica tu negocio?', logo: '¿Ya tienes logo?', textos: '¿Ya tienes los textos?', dominio: '¿Ya tienes dominio?',
-    mantenimiento: '¿Quieres mantenimiento mensual?', archivo: '¿Ya tienes el archivo listo?', multi: '¿Son varias piezas?', primero: '¿Es tu primer tattoo?' };
+  const ORIGENES = ['Me recomendaron', 'Redes', 'Google o web', 'Vi un mural'];
+  const ORIGEN_MICELIO = { 'Me recomendaron': 'Referido', Redes: 'Redes', 'Google o web': 'Web', 'Vi un mural': 'Otro' };
+  const ARRANQUES = ['Es para mi negocio', 'Es un regalo', 'Es para mi casa', 'Es para un evento', 'Es para una marca nueva'];
+  const EXTRAS = [
+    ['historia', 'Historia o significado', '¿Qué hay detrás? Un recuerdo, el origen del negocio, algo que quieras contar.', 'parrafo'],
+    ['imprescindible', 'Lo que debe aparecer sí o sí', 'Ej. el volcán, el nombre del café, mi perro Lucas…', 'texto'],
+    ['evitar', 'Lo que NO quieres', 'Ej. nada de rojo, sin calaveras, nada muy infantil…', 'texto'],
+    ['publico', 'A quién le habla', 'Ej. familias que pasean por el centro, clientes de 25 a 40…', 'texto'],
+  ];
+  // Servicios donde las fotos del lugar son clave para cotizar
+  const FOTOS_DEL_LUGAR = new Set(['muralismo', 'rotulismo', 'intervencion_personalizada']);
 
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const pantalla = $('#pantalla');
+  const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let catalogo = window.CATALOGO_RESPALDO;
-  let catalogoVivo = false;
-  // Estado del brief: lo que se manda a Micelio. Se guarda en el dispositivo mientras la persona llena.
-  let S = { paso: 0, tipo: '', otros: [], c: {}, b: {}, ejes: [50, 50, 50, 50, 50], vibe: [], colores: [] };
+  const nuevo = () => ({ paso: 0, tipo: '', c: {}, b: {}, ejes: [50, 50, 50, 50, 50], vibe: [], colores: [], abiertos: [], plazo: '', factura: false });
+  let S = nuevo();
   let fotos = []; // { archivo, url } (no se guardan en el dispositivo)
   try { const g = JSON.parse(localStorage.getItem(GUARDADO) || 'null'); if (g && typeof g === 'object') S = { ...S, ...g }; } catch { /* sin guardado */ }
-  const pre = new URLSearchParams(location.search).get('s');
   const guardar = () => { try { localStorage.setItem(GUARDADO, JSON.stringify(S)); } catch { /* modo privado */ } };
 
-  const PASOS = ['portada', 'servicio', 'proyecto', 'detalles', 'estilo', 'referencias', 'inversion', 'contacto', 'listo'];
+  const PASOS = ['portada', 'servicio', 'idea', 'detalles', 'vibe', 'tu', 'listo'];
+  const RUTA = ['Servicio', 'Idea', 'Detalles', 'Vibe', 'Tú'];
+  let fondo = null; // galaxia viva (portada y listo)
+  let quieto = false;
 
   async function rpc(nombre, cuerpo) {
     const r = await fetch(`${SUPABASE}/rest/v1/rpc/${nombre}`, {
@@ -58,101 +93,116 @@
 
   const tipoDe = (clave) => catalogo.tipos.find((t) => t.clave === clave);
   const icono = (clave) => `categorias/cat-${clave.replace(/_/g, '-')}.svg`;
-  const camposTipo = () => catalogo.campos.filter((c) => c.tipo === S.tipo && !c.columna);
-  const camposComunesExtra = () => catalogo.campos.filter((c) => !c.tipo && !c.columna && !COMUNES_PROPIOS.has(c.clave));
+  const camposTipo = () => catalogo.campos.filter((c) => c.tipo === S.tipo && !c.columna && !OCULTAS.has(c.clave));
 
   /* ---------- piezas ---------- */
-  const encabezado = (n, titulo, texto) => `<div class="b-q"><span class="r-eyebrow">${String(n).padStart(2, '0')} · ${esc(PASOS_T[n])}</span><h2>${titulo}</h2>${texto ? `<p>${texto}</p>` : ''}</div>`;
-  const PASOS_T = ['', 'Servicio', 'Proyecto', 'Detalles', 'Estilo', 'Referencias', 'Inversión', 'Contacto'];
+  function encabezado(titulo, texto) {
+    const i = S.paso - 1;
+    return `<header class="b-q"><canvas class="b-textura" aria-hidden="true"></canvas>
+      <div class="ra-route b-ruta" style="--n:5" aria-label="Paso ${S.paso} de 5">${RUTA.map((r, k) =>
+        `<div class="ra-route__step ra-route__step--${k + 1} ${k < i ? 'is-done' : k === i ? 'is-now' : ''}" style="--v:50%"><i></i><span>${r}</span></div>`).join('')}</div>
+      <h2>${titulo}</h2>${texto ? `<p>${texto}</p>` : ''}</header>`;
+  }
   const nav = (sig = 'Siguiente', estrella = false) => `<div class="b-nav"><button type="button" class="ra-btn ra-btn--quiet" data-atras>Atrás</button>
     <button type="submit" class="ra-btn ${estrella ? 'ra-btn--estrella' : 'ra-btn--primary'}" data-sig>${sig}</button></div><div class="b-falta" id="falta" role="alert"></div>`;
 
+  // Opciones de un toque. grupo b = brief, c = contacto. Con multi se guardan separadas por coma.
+  function chips(clave, opciones, actual, { grupo = 'b', multi = false, otro = false } = {}) {
+    const sel = multi ? String(actual || '').split(', ').filter(Boolean) : [actual];
+    const libres = otro ? sel.filter((v) => v && !opciones.includes(v)) : [];
+    return `<div class="b-ops" role="group">${opciones.map((o) =>
+      `<button type="button" class="b-op" data-k="${esc(clave)}" data-grupo="${grupo}" data-v="${esc(o)}"${multi ? ' data-multi' : ''} aria-pressed="${sel.includes(o)}">${esc(o)}</button>`).join('')}
+      ${otro ? `<input class="ra-input b-otro" data-otro="${esc(clave)}" data-grupo="${grupo}"${multi ? ' data-multi' : ''} placeholder="Otro…" value="${esc(libres.join(', '))}" maxlength="200">` : ''}</div>`;
+  }
+
   function campo(f, valor, opts = {}) {
     const id = 'f-' + f.clave;
-    const req = opts.req ?? false;
-    const label = `<label class="ra-field__label" for="${id}">${esc(opts.etiqueta || PARA_CLIENTE[f.clave] || f.etiqueta)}${req ? ' <b>*</b>' : ''}</label>`;
+    const etiqueta = opts.etiqueta || PARA_CLIENTE[f.clave] || f.etiqueta;
+    const label = `<label class="ra-field__label" for="${id}">${esc(etiqueta)}${opts.req ? ' <b>*</b>' : ''}</label>`;
     const ayuda = opts.ayuda ? `<span class="ra-field__help">${esc(opts.ayuda)}</span>` : '';
-    const v = esc(valor ?? '');
-    const data = `data-k="${esc(f.clave)}" data-grupo="${opts.grupo || 'b'}"`;
-    if (f.campo === 'opcion') {
-      return `<div class="ra-field" ${req ? 'data-req' : ''}>${label}<div class="b-ops" role="group" aria-label="${esc(f.etiqueta)}">${(f.opciones || []).map((o) =>
-        `<button type="button" class="b-op" ${data} data-v="${esc(o)}" aria-pressed="${valor === o}">${esc(o)}</button>`).join('')}</div>${ayuda}</div>`;
+    const grupo = opts.grupo || 'b';
+    const op = opts.opciones ? { o: opts.opciones } : opcionesDe(f);
+    if (f.campo === 'opcion' || op) {
+      let lista = op ? op.o : (f.opciones || []);
+      if (!op && lista.length === 2 && lista[0] === 'Sí') lista = [...lista, 'No sé'];
+      return `<div class="ra-field" ${opts.req ? 'data-req' : ''}><span class="ra-field__label">${esc(etiqueta)}</span>${chips(f.clave, lista, valor, { grupo, multi: op && op.multi, otro: op && op.otro })}${ayuda}</div>`;
     }
+    const v = esc(valor ?? '');
+    const data = `data-k="${esc(f.clave)}" data-grupo="${grupo}"`;
     const ph = opts.ph ? ` placeholder="${esc(opts.ph)}"` : '';
     const ac = opts.ac ? ` autocomplete="${opts.ac}"` : '';
     const control = f.campo === 'parrafo'
-      ? `<textarea class="ra-input" id="${id}" ${data}${ph} maxlength="3000">${v}</textarea>`
+      ? `<textarea class="ra-input" id="${id}" ${data}${ph} maxlength="3000" rows="${opts.filas || 4}">${v}</textarea>`
       : `<input class="ra-input" id="${id}" ${data}${ph}${ac} value="${v}" type="${opts.type || (f.campo === 'fecha' ? 'date' : 'text')}"${f.campo === 'numero' ? ' inputmode="decimal"' : ''} maxlength="${opts.max || 300}">`;
-    return `<div class="ra-field" ${req ? 'data-req' : ''}>${label}${control}${ayuda}</div>`;
+    return `<div class="ra-field" ${opts.req ? 'data-req' : ''}>${label}${control}${ayuda}</div>`;
   }
-  const valor = (grupo, k) => (grupo === 'c' ? S.c[k] : S.b[k]);
 
   /* ---------- pasos ---------- */
   const VISTAS = {
-    portada: () => `<section class="b-portada"><div class="b-portada__caja r-aura r-aura--fino">
-      <img class="b-portada__icono" src="marca/rndm-icono-blanco.svg" alt="">
-      <h1>Hablemos de tu proyecto</h1>
-      <p>Cuéntanos qué tienes en mente. Entre más claro, mejor la propuesta que te mandamos.</p>
-      <button type="submit" class="ra-btn ra-btn--estrella" data-sig>Empezar</button>
-      <small>5 minutos · se guarda solo en tu dispositivo</small></div></section>`,
+    portada: () => `<section class="b-portada"><div class="b-galaxia" aria-hidden="true"><canvas></canvas></div>
+      <div class="b-portada__caja r-entra">
+        <img class="b-portada__logo" src="marca/rndm-logotipo-estudio-creativo-blanco.svg" alt="RANDOM Estudio Creativo">
+        <h1 data-baraja>Hablemos de tu proyecto</h1>
+        <p>Cuéntanos tu idea en 3 minutos. Casi todo es de un toque y lo que no sepas lo vemos juntos.</p>
+        <button type="submit" class="ra-btn ra-btn--estrella" data-sig>Empezar</button>
+        <small>5 pasos · se guarda solo en tu dispositivo</small></div></section>`,
 
-    servicio: () => encabezado(1, '¿Qué necesitas?', 'Elige el servicio principal. Si te interesa algo más, márcalo abajo.') +
-      `<div class="b-servicios" role="group" aria-label="Servicio">${catalogo.tipos.map((t) => `<button type="button" class="b-svc" data-tipo="${esc(t.clave)}" style="--c:${esc(t.color)}" aria-pressed="${S.tipo === t.clave}">
-        <i class="r-cat r-cat--chico" style="--c:${esc(t.color)}"><img src="${icono(t.clave)}" alt=""></i><span>${esc(t.nombre)}</span></button>`).join('')}</div>
-      <div class="b-sub"><div class="ra-field"><span class="ra-field__label">También me interesa (opcional)</span><div class="b-ops">${catalogo.tipos.filter((t) => t.clave !== S.tipo).map((t) =>
-        `<button type="button" class="b-op" data-otro="${esc(t.nombre)}" aria-pressed="${S.otros.includes(t.nombre)}">${esc(t.nombre)}</button>`).join('')}</div></div></div>` + nav(),
+    servicio: () => encabezado('¿Qué necesitas?', 'Toca el servicio principal.') +
+      `<div class="b-servicios r-entra" role="group" aria-label="Servicio">${catalogo.tipos.map((t) => `<button type="button" class="b-svc r-eleva" data-tipo="${esc(t.clave)}" style="--c:${esc(t.color)}" aria-pressed="${S.tipo === t.clave}">
+        <i class="r-cat r-cat--chico" style="--c:${esc(t.color)}"><img src="${icono(t.clave)}" alt=""></i><span>${esc(t.nombre)}</span></button>`).join('')}</div>` + nav(),
 
-    proyecto: () => encabezado(2, 'Cuéntanos del proyecto', 'Lo básico para entender qué quieres lograr.') + `<div class="b-campos">
-      ${campo({ clave: 'titulo', campo: 'texto', etiqueta: 'Nombre del proyecto o marca' }, S.b.titulo, { ph: 'Ej. Mural Café Volcánico' })}
-      ${campo({ clave: 'objetivo', campo: 'parrafo', etiqueta: '¿Qué necesitas lograr?' }, S.b.objetivo, { req: true, ph: 'Qué haces, qué te gustaría y para qué lo necesitas.' })}
-      ${campo({ clave: 'publico', campo: 'parrafo', etiqueta: '¿A quién le habla?' }, S.b.publico, { ph: 'Quién lo va a ver o usar. Ej. familias que visitan el centro, clientes de 25 a 40…' })}
-      ${campo({ clave: 'ubicacion', campo: 'texto', etiqueta: '¿Dónde?' }, S.c.ubicacion, { grupo: 'c', ph: 'Ciudad o dirección. Si es digital, escribe «en línea».' })}
-      <div class="ra-field"><span class="ra-field__label">¿Para cuándo?</span><div class="b-ops">${PLAZOS.map(([t]) => `<button type="button" class="b-op" data-plazo="${esc(t)}" aria-pressed="${S.plazo === t}">${esc(t)}</button>`).join('')}</div></div>
-      ${campo({ clave: 'fecha_deseada', campo: 'fecha', etiqueta: 'O una fecha exacta' }, S.b.fecha_deseada)}
+    idea: () => encabezado('Cuéntanos la idea', 'Con tus palabras. El artista lo va a leer tal cual.') + `<div class="b-campos r-entra">
+      <div class="ra-field" data-req><label class="ra-field__label" for="f-objetivo">¿Qué tienes en mente? <b>*</b></label>
+        <div class="b-ops b-ops--chico">${ARRANQUES.map((a) => `<button type="button" class="b-op" data-arranque="${esc(a)}">${esc(a)}</button>`).join('')}</div>
+        <textarea class="ra-input" id="f-objetivo" data-k="objetivo" data-grupo="b" rows="5" maxlength="3000" placeholder="Qué quieres lograr, dónde va, qué te imaginas…">${esc(S.b.objetivo || '')}</textarea></div>
+      ${campo({ clave: 'titulo', campo: 'texto' }, S.b.titulo, { etiqueta: 'Nombre del proyecto o marca (opcional)', ph: 'Ej. Café Volcánico' })}
+      <div class="ra-field"><span class="ra-field__label">Suma detalles para el artista (opcional)</span>
+        <div class="b-ops">${EXTRAS.map(([k, l]) => `<button type="button" class="b-op" data-extra="${k}" aria-pressed="${S.abiertos.includes(k)}">+ ${esc(l)}</button>`).join('')}</div></div>
+      ${EXTRAS.filter(([k]) => S.abiertos.includes(k)).map(([k, l, ph, t]) => campo({ clave: k, campo: t }, S.b[k], { etiqueta: l, ph, filas: 3 })).join('')}
     </div>` + nav(),
 
     detalles: () => {
       const t = tipoDe(S.tipo);
-      const propios = camposTipo(), extra = camposComunesExtra();
-      return encabezado(3, `Detalles de ${esc(t ? t.nombre : 'tu servicio')}`, 'Lo que necesitamos para cotizar. Lo que no sepas, déjalo en blanco y lo vemos juntos.') +
-        `<div class="b-campos">${propios.map((f) => campo(f, S.b[f.clave], { req: f.obligatorio })).join('') || '<p class="ra-field__help">Para este servicio no hay preguntas extra.</p>'}
-        ${extra.map((f) => campo(f, S.b[f.clave])).join('')}</div>` + nav();
+      return encabezado(`Lo práctico${t ? ` de ${esc(t.nombre)}` : ''}`, 'Para cotizar bien. Lo que no sepas, sáltalo.') +
+        `<div class="b-campos r-entra">${camposTipo().map((f) => campo(f, S.b[f.clave])).join('')}
+        ${campo({ clave: 'ubicacion', campo: 'texto' }, S.c.ubicacion, { grupo: 'c', etiqueta: '¿Dónde?', ph: 'Ciudad o dirección. Si es digital, «en línea».' })}
+        <div class="ra-field"><span class="ra-field__label">¿Para cuándo?</span><div class="b-ops">${[...PLAZOS.map(([p]) => p), 'Fecha exacta'].map((p) =>
+          `<button type="button" class="b-op" data-plazo="${esc(p)}" aria-pressed="${S.plazo === p}">${esc(p)}</button>`).join('')}</div>
+          ${S.plazo === 'Fecha exacta' ? `<input class="ra-input" type="date" data-k="fecha_deseada" data-grupo="b" value="${esc(S.b.fecha_deseada || '')}" aria-label="Fecha exacta">` : ''}</div>
+        </div>` + nav();
     },
 
-    estilo: () => encabezado(4, 'Define el vibe', 'Mueve cada barra hacia donde va tu proyecto. No hay respuesta incorrecta.') +
-      `<div class="b-campos">${EJES.map(([a, ad, b, bd], i) => `<div class="b-eje"><div class="b-eje__polos"><div>${a}<small>${ad}</small></div><div>${b}<small>${bd}</small></div></div>
-        <input class="b-rango" type="range" min="0" max="100" step="5" value="${S.ejes[i]}" data-eje="${i}" aria-label="${a} a ${b}"><div class="b-eje__valor" id="eje${i}">${textoEje(i)}</div></div>`).join('')}
+    vibe: () => encabezado('El vibe', 'Esto es oro para el artista. Mueve, toca y sube fotos.') +
+      `<div class="b-campos r-entra">
+      <div class="ra-field"><span class="ra-field__label">${FOTOS_DEL_LUGAR.has(S.tipo) ? 'Fotos del lugar y referencias' : 'Fotos de referencia'} (hasta 5)</span>
+        <label class="b-subir" id="zona"><input type="file" accept="image/jpeg,image/png,image/webp" multiple id="archivos">
+        <strong>${FOTOS_DEL_LUGAR.has(S.tipo) ? 'Toma o sube fotos del muro o la pieza' : 'Sube imágenes que te inspiren'}</strong>JPG, PNG o WEBP</label><div class="b-fotos" id="fotos"></div></div>
+      ${EJES.map(([a, ad, b, bd], i) => `<div class="b-eje"><div class="b-eje__polos"><div>${a}<small>${ad}</small></div><div>${b}<small>${bd}</small></div></div>
+        <input class="b-rango" type="range" min="0" max="100" step="5" value="${S.ejes[i]}" data-eje="${i}" aria-label="${a} a ${b}" style="--p:${S.ejes[i]}%"><div class="b-eje__valor" id="eje${i}">${textoEje(i)}</div></div>`).join('')}
       <div class="ra-field"><span class="ra-field__label">Si fuera una sensación… (hasta 4)</span><div class="b-ops">${SENSACIONES.map((s) =>
         `<button type="button" class="b-op" data-vibe="${esc(s)}" aria-pressed="${S.vibe.includes(s)}">${esc(s)}</button>`).join('')}</div><div class="b-contador" id="nvibe">${S.vibe.length} de 4</div></div>
       <div class="ra-field"><span class="ra-field__label">Colores que te laten (hasta 6)</span><div class="b-paleta">${COLORES.map((c) =>
         `<button type="button" class="b-color" style="--c:${c}" data-color="${c}" aria-pressed="${S.colores.includes(c)}" aria-label="Color ${c}"></button>`).join('')}</div>
-        <div class="b-elegidos" id="elegidos"></div></div></div>` + nav(),
+        <div class="b-elegidos" id="elegidos"></div></div>
+      ${campo({ clave: 'referencias', campo: 'texto' }, S.b.referencias, { etiqueta: 'Links o cuentas que te inspiren (opcional)', ph: 'Pinterest, Instagram…' })}
+      </div>` + nav(),
 
-    referencias: () => encabezado(5, '¿Tienes referencias?', 'Fotos, links o cuentas que te inspiren. Si es mural o rótulo, sube fotos del muro.') +
-      `<div class="b-campos"><label class="b-subir" id="zona"><input type="file" accept="image/jpeg,image/png,image/webp" multiple id="archivos">
-        <strong>Sube hasta 5 fotos</strong>JPG, PNG o WEBP</label><div class="b-fotos" id="fotos"></div>
-      ${campo({ clave: 'referencias', campo: 'parrafo', etiqueta: 'Links de referencia' }, S.b.referencias, { ph: 'Pinterest, Instagram, sitios que te gusten…' })}
-      ${campo({ clave: 'activos', campo: 'texto', etiqueta: '¿Qué material ya tienes?' }, S.b.activos, { ph: 'Logo, fotos, textos, medidas…' })}</div>` + nav(),
-
-    inversion: () => encabezado(6, '¿Cuánto quieres invertir?', 'Para proponerte algo que funcione para los dos. Es un rango, no un compromiso.') +
-      `<div class="b-campos">${campo({ clave: 'presupuesto_rango', campo: 'opcion', etiqueta: 'Rango (MXN)', opciones: RANGOS }, S.b.presupuesto_rango)}
-      ${campo({ clave: 'factura', campo: 'opcion', etiqueta: '¿Necesitas factura?', opciones: ['Sí', 'No'] }, S.b.factura, { ayuda: 'Con factura el IVA va aparte.' })}</div>` + nav(),
-
-    contacto: () => encabezado(7, '¿Cómo te contactamos?', 'Te mandamos la propuesta por aquí. Con correo o WhatsApp basta.') + `<div class="b-campos">
-      ${campo({ clave: 'nombre', campo: 'texto', etiqueta: 'Tu nombre' }, S.c.nombre, { grupo: 'c', req: true, ac: 'name' })}
-      ${campo({ clave: 'empresa', campo: 'texto', etiqueta: 'Empresa o marca' }, S.c.empresa, { grupo: 'c', ac: 'organization' })}
-      ${campo({ clave: 'telefono', campo: 'texto', etiqueta: 'WhatsApp' }, S.c.telefono, { grupo: 'c', type: 'tel', ac: 'tel', ph: '+52 452 000 0000', max: 40 })}
-      ${campo({ clave: 'correo', campo: 'texto', etiqueta: 'Correo' }, S.c.correo, { grupo: 'c', type: 'email', ac: 'email', ph: 'tu@correo.com', max: 200 })}
-      ${campo({ clave: 'instagram', campo: 'texto', etiqueta: 'Instagram' }, S.c.instagram, { grupo: 'c', ph: '@tucuenta', max: 120 })}
-      ${campo({ clave: 'redes', campo: 'texto', etiqueta: 'Otras redes o web' }, S.b.redes, { ph: 'TikTok, Facebook, sitio web…' })}
-      ${campo({ clave: 'ciudad', campo: 'texto', etiqueta: 'Ciudad' }, S.c.ciudad, { grupo: 'c', ac: 'address-level2', max: 120 })}
-      ${campo({ clave: 'origen', campo: 'opcion', etiqueta: '¿Cómo nos conociste?', opciones: ORIGENES }, S.c.origen, { grupo: 'c' })}
+    tu: () => encabezado('¿A quién le contestamos?', 'Te mandamos la propuesta por WhatsApp o correo.') + `<div class="b-campos r-entra">
+      ${campo({ clave: 'nombre', campo: 'texto' }, S.c.nombre, { grupo: 'c', req: true, etiqueta: 'Tu nombre', ac: 'name' })}
+      ${campo({ clave: 'medio', campo: 'texto' }, S.c.medio, { grupo: 'c', req: true, etiqueta: 'WhatsApp o correo', ph: '452 123 4567 o tu@correo.com', max: 200, ayuda: 'Con uno basta.' })}
+      ${campo({ clave: 'instagram', campo: 'texto' }, S.c.instagram, { grupo: 'c', etiqueta: 'Instagram del proyecto o marca (opcional)', ph: '@tucuenta', max: 120 })}
+      <div class="ra-field"><button type="button" class="b-switch" data-factura aria-pressed="${S.factura}"><span class="ra-switch ${S.factura ? 'ra-switch--on' : ''}"></span>Necesito factura</button>
+        <span class="ra-field__help">Con factura el IVA va aparte.</span></div>
+      ${campo({ clave: 'origen', campo: 'opcion' }, S.c.origen, { grupo: 'c', etiqueta: '¿Cómo nos conociste?', opciones: ORIGENES })}
     </div>` + nav('Enviar brief', true),
 
-    listo: () => `<section class="b-listo"><img class="b-portada__icono" src="marca/rndm-icono-blanco.svg" alt="">
-      <h1>¡Listo!</h1><p>Recibimos tu brief. Te contestamos en menos de 24 horas con los siguientes pasos.</p>
-      <p style="color:var(--fg-3);font-size:13px">RANDOM Estudio Creativo · Uruapan, Michoacán</p>
-      <div class="b-nav" style="justify-content:center"><button type="button" class="ra-btn ra-btn--quiet" data-nuevo>Mandar otro brief</button></div></section>`,
+    listo: () => `<section class="b-portada"><div class="b-galaxia" aria-hidden="true"><canvas></canvas></div>
+      <div class="b-portada__caja b-listo r-entra">
+        <svg class="b-check r-traza" viewBox="0 0 64 64" aria-hidden="true"><path pathLength="1" d="M32 4 56 18v28L32 60 8 46V18Z"/><path pathLength="1" style="--i:3" d="M21 33l8 8 15-17"/></svg>
+        <h1 data-baraja>Brief recibido</h1>
+        <p>Gracias. Te contestamos en menos de 24 horas con los siguientes pasos.</p>
+        <button type="button" class="ra-btn ra-btn--quiet" data-nuevo>Mandar otro brief</button>
+        <small>RANDOM Estudio Creativo · Uruapan, Michoacán</small></div></section>`,
   };
 
   function textoEje(i) {
@@ -164,15 +214,32 @@
   /* ---------- pintar ---------- */
   function pintar() {
     const nombre = PASOS[S.paso];
+    if (fondo) { fondo.detener(); fondo = null; }
+    document.body.classList.toggle('en-portada', nombre === 'portada' || nombre === 'listo');
     pantalla.innerHTML = VISTAS[nombre]();
-    const n = PASOS.length - 2;
+    if (quieto) pantalla.querySelectorAll('.r-entra').forEach((x) => x.classList.remove('r-entra'));
+    const n = RUTA.length;
     $('#paso').textContent = S.paso > 0 && S.paso <= n ? `${S.paso} / ${n}` : '';
-    $('#barra').style.width = `${Math.min(100, (S.paso / (n + 1)) * 100)}%`;
-    if (nombre === 'estilo') pintarColores();
-    if (nombre === 'referencias') { pintarFotos(); prepararSubida(); }
+    const g = pantalla.querySelector('.b-galaxia canvas');
+    // Galaxia de marca (9B): el único ciclo de la pantalla, igual que el acceso de Proyectos.
+    if (g && DS.acceso) { try { fondo = galaxia(g); } catch { /* sin canvas */ } }
+    // Textura: patrón hex quieto detrás del encabezado de cada paso (cambia de combinación por paso).
+    const tx = pantalla.querySelector('.b-textura');
+    if (tx && DS.fondos) { try { DS.fondos.patron(tx, { combinacion: ['marea', 'glaciar', 'cobalto', 'circuito', 'colonia'][S.paso % 5], composicion: 'campo', semilla: 40 + S.paso * 13, vivo: false, densidad: 22 }); } catch { /* sin canvas */ } }
+    const h = pantalla.querySelector('[data-baraja]'); if (h && DS.baraja) DS.baraja(h);
+    if (nombre === 'vibe') { pintarColores(); pintarFotos(); prepararSubida(); }
+    if (quieto) return;
     window.scrollTo(0, 0);
-    const h = pantalla.querySelector('h1, h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
-    document.title = `${PASOS_T[S.paso] ? PASOS_T[S.paso] + ' · ' : ''}Brief · RANDOM Estudio Creativo`;
+    const t = pantalla.querySelector('h1, h2'); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); }
+    document.title = `${RUTA[S.paso - 1] ? RUTA[S.paso - 1] + ' · ' : ''}Brief · RANDOM Estudio Creativo`;
+  }
+  function galaxia(canvas) {
+    const caja = canvas.parentElement;
+    const env = document.createElement('div'); env.className = 'r-acceso b-galaxia__env';
+    const f = document.createElement('div'); f.className = 'r-acceso__fondo'; env.appendChild(f); f.appendChild(canvas);
+    caja.replaceChildren(env);
+    const acc = DS.acceso(env, { semilla: 7 });
+    return { detener: () => { const gx = acc.galaxia(); if (gx) gx.detener(); } };
   }
 
   function pintarColores() {
@@ -182,12 +249,10 @@
     const propio = $('#propio');
     if (propio) propio.addEventListener('change', (e) => { const c = e.target.value.toUpperCase(); if (!S.colores.includes(c) && S.colores.length < 6) { S.colores.push(c); guardar(); pintarColores(); } });
   }
-
   function pintarFotos() {
     $('#fotos').innerHTML = fotos.map((f, i) => `<div class="b-foto"><img src="${f.url}" alt="Referencia ${i + 1}"><button type="button" data-foto="${i}" aria-label="Quitar foto">×</button></div>`).join('');
     $('#zona').style.display = fotos.length >= 5 ? 'none' : '';
   }
-
   function prepararSubida() {
     const zona = $('#zona');
     $('#archivos').addEventListener('change', (e) => { sumarFotos(e.target.files); e.target.value = ''; });
@@ -200,7 +265,7 @@
     pintarFotos();
   }
 
-  // Reduce la foto a 2000 px de lado mayor en WEBP para no pasar de 8 MB ni gastar datos.
+  // Reduce la foto a 2000 px de lado mayor en WEBP: menos de 8 MB y menos datos del cliente.
   async function comprimir(archivo) {
     try {
       const bmp = await createImageBitmap(archivo);
@@ -222,81 +287,93 @@
       const r = await fetch(`${SUPABASE}/storage/v1/object/briefs/entrantes/${carpeta}/${i}.${ext}`, {
         method: 'POST', headers: { apikey: LLAVE, Authorization: `Bearer ${LLAVE}`, 'Content-Type': blob.type || 'image/jpeg' }, body: blob,
       });
-      if (!r.ok) throw new Error('No pudimos subir tus fotos. Intenta sin fotos y mándalas por WhatsApp.');
+      if (!r.ok) throw new Error('No pudimos subir tus fotos. Quítalas y mándalas por WhatsApp.');
     }
     return `briefs/entrantes/${carpeta}/`;
   }
 
   /* ---------- validar y mandar ---------- */
+  const medio = () => {
+    const v = String(S.c.medio || '').trim();
+    if (!v) return {};
+    if (v.includes('@')) return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? { correo: v } : { error: 'Revisa el correo' };
+    return /^\d{8,15}$/.test(v.replace(/\D/g, '')) ? { telefono: v } : { error: 'Revisa el WhatsApp (10 dígitos)' };
+  };
   function faltantes() {
     const nombre = PASOS[S.paso], f = [];
     if (nombre === 'servicio' && !S.tipo) f.push('Elige un servicio');
-    if (nombre === 'proyecto' && !String(S.b.objetivo || '').trim()) f.push('Cuéntanos qué necesitas lograr');
-    if (nombre === 'contacto') {
+    if (nombre === 'idea' && !String(S.b.objetivo || '').trim()) f.push('Cuéntanos la idea');
+    if (nombre === 'tu') {
       if (!String(S.c.nombre || '').trim()) f.push('Tu nombre');
-      const co = String(S.c.correo || '').trim(), te = String(S.c.telefono || '').trim();
-      if (!co && !te) f.push('Un correo o WhatsApp');
-      if (co && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(co)) f.push('Revisa el correo');
-      if (te && !/^\d{8,15}$/.test(te.replace(/\D/g, ''))) f.push('Revisa el WhatsApp (10 dígitos)');
+      const m = medio();
+      if (!m.correo && !m.telefono) f.push(m.error || 'Un WhatsApp o correo');
     }
     return f;
   }
   function marcarFaltantes(f) {
     pantalla.querySelectorAll('.ra-field--falta').forEach((x) => x.classList.remove('ra-field--falta'));
-    if (!f.length) { $('#falta') && ($('#falta').textContent = ''); return; }
+    if (!f.length) { if ($('#falta')) $('#falta').textContent = ''; return; }
     $('#falta').textContent = 'Falta: ' + f.join(', ') + '.';
-    pantalla.querySelectorAll('.ra-field[data-req]').forEach((x) => {
-      const inp = x.querySelector('[data-k]'); if (!inp) return;
-      const v = inp.tagName === 'BUTTON' ? valor(inp.dataset.grupo, inp.dataset.k) : inp.value;
-      if (!String(v || '').trim()) x.classList.add('ra-field--falta');
-    });
+    pantalla.querySelectorAll('.ra-field[data-req]').forEach((x) => { const inp = x.querySelector('input, textarea'); if (inp && !inp.value.trim()) x.classList.add('ra-field--falta'); });
+    const p = pantalla.querySelector('.ra-field--falta .ra-input'); if (p) p.focus();
   }
 
   function armar(fotosRuta) {
+    const permitidas = new Set(['titulo', 'objetivo', 'fecha_deseada', 'referencias', ...EXTRAS.map(([k]) => k), ...camposTipo().map((c) => c.clave)]);
     const b = {};
-    const permitidas = new Set([...COMUNES_PROPIOS, ...camposTipo().map((c) => c.clave), ...camposComunesExtra().map((c) => c.clave)]);
     for (const [k, v] of Object.entries(S.b)) if (permitidas.has(k) && String(v ?? '').trim()) b[k] = String(v).trim();
-    if (!b.fecha_deseada && S.plazo) {
-      const dias = (PLAZOS.find(([t]) => t === S.plazo) || [])[1];
-      if (dias) { const d = new Date(Date.now() + dias * 864e5); b.fecha_deseada = d.toISOString().slice(0, 10); }
-    }
+    for (const k of EXTRAS.map(([x]) => x)) if (!S.abiertos.includes(k)) delete b[k];
+    if (S.plazo !== 'Fecha exacta') delete b.fecha_deseada;
+    const dias = (PLAZOS.find(([t]) => t === S.plazo) || [])[1];
+    if (dias) b.fecha_deseada = new Date(Date.now() + dias * 864e5).toISOString().slice(0, 10);
+    if (S.plazo === 'Sin prisa') b.objetivo = `${b.objetivo || ''}\n\nPlazo: sin prisa.`.trim();
     if (S.ejes.some((v) => v !== 50)) b.ejes = EJES.map(([a, , z], i) => `${a}–${z} ${S.ejes[i]}`).join(' · ');
     if (S.vibe.length) b.vibe = S.vibe.join(', ');
     if (S.colores.length) b.colores = S.colores.join(', ');
-    if (S.otros.length) b.otros_servicios = S.otros.join(', ');
-    if (S.plazo && !b.fecha_deseada) b.objetivo = (b.objetivo || '') + `\n\nPlazo: ${S.plazo}.`;
-    if (fotosRuta) b.fotos_ref = fotosRuta;
-    const c = {};
-    for (const k of ['nombre', 'empresa', 'correo', 'telefono', 'instagram', 'ciudad', 'ubicacion', 'origen']) if (String(S.c[k] || '').trim()) c[k] = String(S.c[k]).trim();
+    b.factura = S.factura ? 'Sí' : 'No';
+    if (fotosRuta) { b.fotos_ref = fotosRuta; if (S.tipo === 'muralismo') b.foto_muro = 'Sí'; }
+    const m = medio();
+    const c = { nombre: String(S.c.nombre || '').trim() };
+    if (m.correo) c.correo = m.correo; if (m.telefono) c.telefono = m.telefono;
+    for (const k of ['instagram', 'ubicacion']) if (String(S.c[k] || '').trim()) c[k] = String(S.c[k]).trim();
+    if (S.c.origen) c.origen = ORIGEN_MICELIO[S.c.origen] || 'Otro';
     return { tipo: S.tipo, ...c, web: $('input[name="web"]').value, brief: b };
   }
 
   async function enviar(boton) {
-    boton.disabled = true; boton.textContent = 'Enviando…';
+    const caja = boton.closest('.b-nav');
+    const antes = caja.innerHTML;
+    caja.innerHTML = DS.cargando ? DS.cargando('Enviando tu brief…') : 'Enviando…';
+    caja.classList.add('is-enviando');
     try {
       const ruta = await subirFotos();
       await rpc('brief_recibir', { p: armar(ruta) });
       localStorage.removeItem(GUARDADO);
-      fotos = []; S = { paso: PASOS.indexOf('listo'), tipo: '', otros: [], c: {}, b: {}, ejes: [50, 50, 50, 50, 50], vibe: [], colores: [] };
+      fotos.forEach((f) => URL.revokeObjectURL(f.url)); fotos = [];
+      S = { ...nuevo(), paso: PASOS.indexOf('listo') };
       pintar();
     } catch (e) {
-      boton.disabled = false; boton.textContent = 'Enviar brief';
+      caja.innerHTML = antes; caja.classList.remove('is-enviando');
       aviso((e && e.message) || 'No pudimos enviar. Tu brief sigue guardado aquí; intenta de nuevo.', true);
     }
   }
 
   function aviso(texto, error = false) {
-    const t = document.createElement('div');
-    t.className = 'ra-toast' + (error ? ' ra-toast--error' : ''); t.textContent = texto;
-    $('#avisos').appendChild(t); setTimeout(() => t.remove(), 5200);
+    if (DS.aviso) { DS.aviso(texto, { error, ms: 4200 }); return; }
+    const t = document.createElement('div'); t.className = 'ra-toast' + (error ? ' ra-toast--error' : ''); t.textContent = texto;
+    $('#avisos').appendChild(t); setTimeout(() => t.remove(), 4200);
   }
+
+  const avanzar = () => { S.paso = Math.min(S.paso + 1, PASOS.length - 1); guardar(); pintar(); };
+  // Repinta el mismo paso sin la entrada en cascada (solo se anima al llegar a un paso).
+  const repintarAqui = () => { const y = scrollY; quieto = true; pintar(); quieto = false; scrollTo(0, y); };
 
   /* ---------- eventos ---------- */
   $('#brief').addEventListener('submit', (e) => {
     e.preventDefault();
     const f = faltantes(); marcarFaltantes(f); if (f.length) return;
-    if (PASOS[S.paso] === 'contacto') { enviar(e.submitter || pantalla.querySelector('[data-sig]')); return; }
-    S.paso = Math.min(S.paso + 1, PASOS.length - 1); guardar(); pintar();
+    if (PASOS[S.paso] === 'tu') { enviar(e.submitter || pantalla.querySelector('[data-sig]')); return; }
+    avanzar();
   });
 
   pantalla.addEventListener('click', (e) => {
@@ -304,9 +381,22 @@
     const d = x.dataset;
     if ('atras' in d) { S.paso = Math.max(0, S.paso - 1); guardar(); pintar(); return; }
     if ('nuevo' in d) { S.paso = 1; guardar(); pintar(); return; }
-    if (d.tipo) { S.tipo = d.tipo; S.otros = S.otros.filter((o) => o !== (tipoDe(d.tipo) || {}).nombre); guardar(); pintar(); return; }
-    if (d.otro) { S.otros = S.otros.includes(d.otro) ? S.otros.filter((o) => o !== d.otro) : [...S.otros, d.otro]; x.setAttribute('aria-pressed', S.otros.includes(d.otro)); guardar(); return; }
-    if (d.plazo) { S.plazo = S.plazo === d.plazo ? '' : d.plazo; pantalla.querySelectorAll('[data-plazo]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.plazo === S.plazo)); guardar(); return; }
+    if (d.tipo) {
+      // Un toque elige y avanza: sin botón de más.
+      S.tipo = d.tipo; pantalla.querySelectorAll('[data-tipo]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tipo === S.tipo));
+      guardar(); setTimeout(avanzar, reducido() ? 0 : 180); return;
+    }
+    if (d.arranque) {
+      const ta = $('#f-objetivo'); const ya = ta.value.trim();
+      ta.value = ya ? (ya.includes(d.arranque) ? ya : `${d.arranque}. ${ya}`) : `${d.arranque}. `;
+      S.b.objetivo = ta.value; guardar(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); return;
+    }
+    if (d.extra) {
+      S.abiertos = S.abiertos.includes(d.extra) ? S.abiertos.filter((k) => k !== d.extra) : [...S.abiertos, d.extra];
+      guardar(); repintarAqui(); const c = $('#f-' + d.extra); if (c) c.focus(); return;
+    }
+    if (d.plazo) { S.plazo = S.plazo === d.plazo ? '' : d.plazo; guardar(); repintarAqui(); return; }
+    if ('factura' in d) { S.factura = !S.factura; x.setAttribute('aria-pressed', S.factura); x.querySelector('.ra-switch').classList.toggle('ra-switch--on', S.factura); guardar(); return; }
     if (d.vibe) {
       if (!S.vibe.includes(d.vibe) && S.vibe.length >= 4) { aviso('Máximo 4. Quita una para elegir otra.'); return; }
       S.vibe = S.vibe.includes(d.vibe) ? S.vibe.filter((v) => v !== d.vibe) : [...S.vibe, d.vibe];
@@ -322,15 +412,32 @@
     if (d.foto) { URL.revokeObjectURL(fotos[+d.foto].url); fotos.splice(+d.foto, 1); pintarFotos(); return; }
     if (d.k && d.v !== undefined) {
       const obj = d.grupo === 'c' ? S.c : S.b;
-      obj[d.k] = obj[d.k] === d.v ? '' : d.v;
-      x.parentElement.querySelectorAll('[data-k]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === obj[d.k]));
+      const caja = x.parentElement;
+      if ('multi' in d) {
+        const sel = String(obj[d.k] || '').split(', ').filter(Boolean);
+        obj[d.k] = (sel.includes(d.v) ? sel.filter((v) => v !== d.v) : [...sel, d.v]).join(', ');
+        caja.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-pressed', obj[d.k].split(', ').includes(b.dataset.v)));
+      } else {
+        obj[d.k] = obj[d.k] === d.v ? '' : d.v;
+        caja.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === obj[d.k]));
+        const otro = caja.querySelector('[data-otro]'); if (otro) otro.value = '';
+      }
       guardar();
     }
   });
 
   pantalla.addEventListener('input', (e) => {
     const x = e.target;
-    if (x.dataset.eje !== undefined) { S.ejes[+x.dataset.eje] = +x.value; $('#eje' + x.dataset.eje).textContent = textoEje(+x.dataset.eje); guardar(); return; }
+    if (x.dataset.eje !== undefined) { const i = +x.dataset.eje; S.ejes[i] = +x.value; x.style.setProperty('--p', x.value + '%'); $('#eje' + i).textContent = textoEje(i); guardar(); return; }
+    if (x.dataset.otro) {
+      const obj = x.dataset.grupo === 'c' ? S.c : S.b, k = x.dataset.otro, caja = x.parentElement;
+      const fijos = [...caja.querySelectorAll('[data-v]')].map((b) => b.dataset.v);
+      if ('multi' in x.dataset) {
+        const sel = String(obj[k] || '').split(', ').filter((v) => fijos.includes(v));
+        obj[k] = [...sel, x.value.trim()].filter(Boolean).join(', ');
+      } else { obj[k] = x.value; caja.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-pressed', 'false')); }
+      guardar(); return;
+    }
     if (x.dataset.k) { (x.dataset.grupo === 'c' ? S.c : S.b)[x.dataset.k] = x.value; guardar(); }
   });
 
@@ -338,11 +445,11 @@
   (async () => {
     try {
       const c = await rpc('brief_catalogo');
-      if (c && Array.isArray(c.tipos) && c.tipos.length) { catalogo = c; catalogoVivo = true; }
-    } catch { /* se queda la copia */ }
-    if (pre && tipoDe(pre) && !S.tipo) { S.tipo = pre; if (S.paso === 0) S.paso = 0; }
+      if (c && Array.isArray(c.tipos) && c.tipos.length) catalogo = c;
+    } catch { /* se queda la copia de respaldo */ }
+    const pre = new URLSearchParams(location.search).get('s');
+    if (pre && tipoDe(pre) && !S.tipo) S.tipo = pre;
     if (S.paso >= PASOS.indexOf('listo')) S.paso = 0;
-    document.documentElement.dataset.catalogo = catalogoVivo ? 'micelio' : 'copia';
     pintar();
   })();
 })();
